@@ -1,44 +1,49 @@
-# The document root is the repo root, so keep the build context to the
-# runnable PHP site only. Meta, dev and secret files never reach the image.
+# ---------------------------------------------------------------------------
+# Build context for the Node.js + Vue 3 image. Only what the multi-stage build
+# reads is let through: root manifests, server/, frontend/, install/*.sql and
+# the two logos. Dependencies are installed inside the image (npm ci).
+# ---------------------------------------------------------------------------
+*
+!package.json
+!package-lock.json
+!server/package.json
+!server/src/
+!server/src/**
+!server/tsconfig.json
+!frontend/package.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/vitest.config.ts
+!frontend/src/
+!frontend/src/**
+!install/shortny.sql
+!install/shortny-upgrade.sql
+!img/logo-light.png
+!img/logo-dark.png
+
+# Never ship local artefacts, tests, secrets or agent state even if matched.
 .git
 .github
 .trellis
-.zcode
 .agent
 .agents
 .claude
 .codex
 .pi
-.codebuddy
-.cursor
-.gemini
-.qoder
-.dsh
-.kiro
-.trae
-.tmp
-.tmp-dump
-tests
 node_modules
-vendor
+**/node_modules
 dist
-build
+**/dist
 coverage
+tests
+**/tests
+**/*.test.ts
+**/*.spec.ts
+.env
+.env.*
+*.log
+*.tmp
 .idea
 .DS_Store
 Thumbs.db
-*.log
-*.tmp
-**/__pycache__/
-*.py[cod]
-.env
-.env.*
-!.env.example
-docker-compose.yaml
-docker-compose.build.yaml
-.gitattributes
-.gitignore
-AGENTS.md
-README.md
-Dockerfile
-.dockerignore
