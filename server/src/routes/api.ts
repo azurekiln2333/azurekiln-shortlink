@@ -65,11 +65,16 @@ export function createExternalApiRouter(getDb: () => DbClient): Router {
     }
 
     const body = (req.body ?? {}) as Record<string, unknown>;
+    const bearerToken = extractBearerToken(req);
+    if (bearerToken === '' && !req.session?.userId && !req.session?.adminUser) {
+      res.status(401).json({ success: false, error: 'An approved OAuth2 account is required.' });
+      return;
+    }
+
     const db = getDb();
     await ensurePlatformSchema(db);
 
     let creator: CreatorContext | null = null;
-    const bearerToken = extractBearerToken(req);
     if (bearerToken !== '') {
       const context = await authenticateApiKey(db, bearerToken);
       if (!context) {

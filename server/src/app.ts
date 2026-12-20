@@ -112,8 +112,8 @@ export function createApp(dbOverride?: DbClient): Express {
   app.use(createQrRouter());
   app.use(createInstallRouter());
   app.use(createExternalApiRouter(resolveDb));
-  app.use(createRedirectRouter(resolveDb));
   app.use(createLegacyAuthRouter(resolveDb));
+  app.use(createRedirectRouter(resolveDb));
 
   if (fs.existsSync(FRONTEND_DIST)) {
     app.use(
@@ -133,19 +133,41 @@ export function createApp(dbOverride?: DbClient): Express {
     res.status(404).json({ success: false, error: 'API endpoint not found.' });
   });
 
+  const LEGACY_SPA_PATHS = new Set<string>([
+    '/index.php',
+    '/about.php',
+    '/api-about.php',
+    '/contact.php',
+    '/tos.php',
+    '/statics.php',
+    '/stats.php',
+    '/account.php',
+    '/my-links.php',
+    '/404.php',
+    '/install/index.html',
+    '/admin/index.php',
+    '/admin/login.php',
+    '/admin/links.php',
+    '/admin/users.php',
+    '/admin/blocked-domains.php',
+    '/admin/audit.php',
+    '/admin/settings.php',
+  ]);
+
   // SPA history fallback.
   app.get('*', (req, res, next) => {
+    const isLegacySpa = LEGACY_SPA_PATHS.has(req.path);
     if (
       req.method !== 'GET' ||
       req.path.startsWith('/api/') ||
-      path.extname(req.path) !== '' ||
+      (!isLegacySpa && path.extname(req.path) !== '') ||
       req.path.startsWith('/img/') ||
       req.path.startsWith('/qr/')
     ) {
       next();
       return;
     }
-    res.type('html; charset=utf-8').send(spaHtml());
+    res.type('text/html; charset=utf-8').send(spaHtml());
   });
 
   app.use((req, res) => {
@@ -153,7 +175,7 @@ export function createApp(dbOverride?: DbClient): Express {
       res.status(404).json({ success: false, error: 'Not found.' });
       return;
     }
-    res.status(404).type('html; charset=utf-8').send(spaHtml());
+    res.status(404).type('text/html; charset=utf-8').send(spaHtml());
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

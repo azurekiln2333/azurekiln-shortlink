@@ -69,7 +69,10 @@ async function mountView(component: Component, options: { route?: string } = {})
   await router.push(route);
   await router.isReady();
   const wrapper = mount(component, {
-    global: { plugins: [router] },
+    global: {
+      plugins: [router],
+      stubs: { Teleport: true },
+    },
   });
   await flushPromises();
   return { wrapper, router };

@@ -1,5 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
+import { REPO_ROOT } from '../config.js';
 import { ensurePlatformSchema } from '../schema.js';
 import { rateLimitAllow, recordClickEvent } from '../services/platform.js';
 import { computeEffectiveStatus } from '../services/shortlink.js';
@@ -58,17 +61,30 @@ function serializeForInlineScript(value: unknown): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
+const SPA_INDEX_PATH = path.join(REPO_ROOT, 'frontend', 'dist', 'index.html');
+
 function buildSpaHtml(payload: Record<string, unknown> | null): string {
   const injection =
     payload === null
       ? ''
       : `<script>window.__AK_REDIRECT__=${serializeForInlineScript(payload)};</script>`;
+
+  if (fs.existsSync(SPA_INDEX_PATH)) {
+    const template = fs.readFileSync(SPA_INDEX_PATH, 'utf8');
+    if (injection === '') {
+      return template;
+    }
+    if (template.includes('</head>')) {
+      return template.replace('</head>', `${injection}</head>`);
+    }
+    return `${injection}${template}`;
+  }
+
   return (
     '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>AzureKiln Link</title></head><body class="ak-no-anim">' +
+    `<title>AzureKiln Link</title>${injection}</head><body class="ak-no-anim">` +
     '<div id="app"></div>' +
-    injection +
     '</body></html>'
   );
 }
@@ -116,17 +132,24 @@ export function createRedirectRouter(getDb: () => DbClient): Router {
     return { kind: 'ok', link, settings };
   }
 
-  function sendErrorPage(res: Response, status: number, message: string): void {
+  function sendErrorPage(res: Response, status: number, message: string, ad2 = ''): void {
     res
       .status(status)
-      .type('html; charset=utf-8')
-      .send(buildSpaHtml({ kind: 'error', httpStatus: status, errorMessage: message }));
+      .type('text/html; charset=utf-8')
+      .send(
+        buildSpaHtml({
+          kind: 'error',
+          httpStatus: status,
+          errorMessage: message,
+          ads: ad2 ? { ad2 } : undefined,
+        })
+      );
   }
 
   function sendPasswordGate(res: Response, alias: string, invalidPassword: boolean): void {
     res
       .status(200)
-      .type('html; charset=utf-8')
+      .type('text/html; charset=utf-8')
       .send(buildSpaHtml({ kind: 'password_required', alias, invalidPassword }));
   }
 
@@ -139,7 +162,7 @@ export function createRedirectRouter(getDb: () => DbClient): Router {
     const waitSeconds = Number(settings?.wait ?? 3);
     res
       .status(200)
-      .type('html; charset=utf-8')
+      .type('text/html; charset=utf-8')
       .send(
         buildSpaHtml({
           kind: 'splash',
@@ -182,13 +205,15 @@ export function createRedirectRouter(getDb: () => DbClient): Router {
 
     const outcome = await checkLink(db, alias);
     if (outcome.kind === 'error') {
-      sendErrorPage(res, outcome.status, outcome.message);
+      const ads = await loadAds(db);
+      sendErrorPage(res, outcome.status, outcome.message, ads?.ad2 ?? '');
       return;
     }
     const { link, settings } = outcome;
 
     if (!(await rateLimitAllow(db, req, 'redirect', 300, 600, `link-${link.id}`))) {
-      sendErrorPage(res, 429, '访问过于频繁，请稍后再试。');
+      const ads = await loadAds(db);
+      sendErrorPage(res, 429, '访问过于频繁，请稍后再试。', ads?.ad2 ?? '');
       return;
     }
 
