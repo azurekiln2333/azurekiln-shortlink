@@ -1,31 +1,58 @@
-# Runtime image for the PHP short-link app: Apache + mod_php with the
-# mysqli, PDO, cURL and GD extensions the README lists as requirements.
-FROM php:8.3-apache-bookworm
+# ---- Build stage: install every workspace dependency, then compile both apps ----
+FROM node:22-bookworm-slim AS builder
+WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        libfreetype6-dev \
-        libjpeg62-turbo-dev \
-        libpng-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" gd mysqli pdo_mysql \
-    && apt-get purge -y --auto-remove libfreetype6-dev libjpeg62-turbo-dev libpng-dev \
-    && rm -rf /var/lib/apt/lists/* \
-    && a2enmod rewrite headers
+ENV npm_config_fund=false \
+    npm_config_audit=false
 
-# Debian ships AllowOverride None for /var/www, which would silently disable
-# the bundled .htaccess pretty-URL and security-header rules.
-RUN sed -ri 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf \
-    && echo 'ServerName localhost' >> /etc/apache2/apache2.conf
+# Manifests first so the dependency layer is cached across source edits.
+COPY package.json package-lock.json ./
+COPY server/package.json ./server/package.json
+COPY frontend/package.json ./frontend/package.json
+RUN npm ci
 
-# No-database probe endpoint for HEALTHCHECK and reverse-proxy uptime checks.
-RUN printf '<?php\nhttp_response_code(200);\nheader("Content-Type: text/plain; charset=utf-8");\necho "ok";\n' > /var/www/html/health.php
+# Build the Vue SPA into frontend/dist and the server into server/dist.
+COPY server ./server
+COPY frontend ./frontend
+RUN npm run build
 
-COPY --chown=www-data:www-data . /var/www/html/
+# Drop dev dependencies (typescript, vitest, vite, vue-tsc, ...) from the tree.
+FROM builder AS prod-deps
+RUN npm prune --omit=dev
+
+# ---- Runtime stage: production dependencies plus the two build outputs ----
+FROM node:22-bookworm-slim AS runtime
+
+# Safe built-in defaults; every value stays overridable from .env / compose.
+# PORT must match the container side of the compose port mapping below.
+ENV NODE_ENV=production \
+    PORT=80 \
+    APP_DEBUG=0 \
+    APP_INSTALL_LOCK=0 \
+    TRUST_PROXY=1 \
+    ALLOW_LEGACY_ADMIN_LOGIN=0 \
+    SHORTNY_DB_HOST=host.docker.internal \
+    SHORTNY_DB_PORT=3306 \
+    SHORTNY_ANALYTICS_ENABLED=1 \
+    SHORTNY_ANALYTICS_RETENTION_DAYS=180
+
+WORKDIR /app
+
+# The runtime image only needs express/mysql2/bcryptjs and friends.
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/package.json ./package.json
+COPY --from=builder /app/server/package.json ./server/package.json
+COPY --from=builder /app/server/dist ./server/dist
+COPY --from=builder /app/frontend/dist ./frontend/dist
+
+# Installer SQL and logos are read from REPO_ROOT at runtime, so ship just these.
+COPY install/shortny.sql install/shortny-upgrade.sql ./install/
+COPY img/logo-light.png img/logo-dark.png ./img/
 
 EXPOSE 80
 
+# Node's built-in fetch keeps the probe dependency-free (no curl/wget in slim).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -fsS http://127.0.0.1/health.php || exit 1
+    CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 80) + '/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["apache2-foreground"]
+CMD ["node", "server/dist/index.js"]

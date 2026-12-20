@@ -3,6 +3,10 @@ name: azurekiln-link
 services:
   app:
     image: "${APP_IMAGE:-ghcr.io/azurekiln2333/azurekiln-shortlink:latest}"
+    # Local source build instead of pulling the GHCR image: uncomment this line
+    # (and comment out `image:` above if you want to be explicit) and run
+    # `docker compose up -d --build` from a checkout of this repository.
+    # build: .
     restart: unless-stopped
     init: true
     # Bridge network stays default; host-gateway mapping lets the container
@@ -11,12 +15,12 @@ services:
     # and its user must be granted access from the Docker bridge subnet.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Optional: compose still starts when .env is missing; defaults apply.
     env_file:
-      - .env
-    environment:
-      # Set APP_INSTALL_LOCK=1 in .env once the installer has run.
-      APP_INSTALL_LOCK: "${APP_INSTALL_LOCK:-0}"
+      - path: .env
+        required: false
     ports:
+      # Container listens on PORT=80 (the Dockerfile default).
       - "${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8080}:80"
     labels:
       com.centurylinklabs.watchtower.enable: "true"

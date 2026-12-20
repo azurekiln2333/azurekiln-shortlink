@@ -1,0 +1,62 @@
+name: Sync deploy files
+
+# Keeps the standalone `deploy` branch in step with the two files a server
+# checkout actually uses: docker-compose.yaml and .env.example. Point the
+# server at that branch (git pull --ff-only) and Watchtower handles the rest.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docker-compose.yaml
+      - .env.example
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-deploy
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate compose file
+        run: docker compose -f docker-compose.yaml config -q
+
+      - name: Push files to the deploy branch
+        env:
+          SYNC_BRANCH: deploy
+          SYNC_FILES: docker-compose.yaml .env.example
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          work=$(mktemp -d)
+          if git ls-remote --exit-code --heads origin "$SYNC_BRANCH" >/dev/null 2>&1; then
+            git worktree add --detach "$work" "origin/$SYNC_BRANCH"
+            git -C "$work" checkout -B "$SYNC_BRANCH"
+          else
+            git worktree add --orphan -b "$SYNC_BRANCH" "$work"
+          fi
+
+          for file in $SYNC_FILES; do
+            mkdir -p "$work/$(dirname "$file")"
+            cp "$file" "$work/$file"
+          done
+
+          git -C "$work" add $SYNC_FILES
+          if git -C "$work" diff --cached --quiet; then
+            echo "Deploy files already up to date."
+            exit 0
+          fi
+
+          git -C "$work" commit -m "chore(deploy): sync compose and env template from ${GITHUB_SHA::7}"
+          git -C "$work" push origin "HEAD:refs/heads/$SYNC_BRANCH"
