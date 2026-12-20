@@ -1,9 +1,12 @@
 <script setup lang="ts">
-defineProps<{
-  tone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'violet' | 'sky';
-  label: string;
-  dot?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    tone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'violet' | 'sky';
+    label: string;
+    dot?: boolean;
+  }>(),
+  { tone: 'neutral', dot: false }
+);
 </script>
 
 <template>

@@ -1,3 +1,673 @@
+/*
+ * AzureKiln Link — public site & user workspace styles.
+ *
+ * Layer 1: the shared @azurekiln/webui design system (tokens, base, layout,
+ *          components, console primitives, solid icon pack).
+ * Layer 2: this file — a very small set of unlayered application tweaks.
+ *          Everything below uses --ak-* tokens only, keeps flat surfaces with
+ *          1px borders and never introduces gradients, glow, glass panels or
+ *          hover-lift effects.
+ */
 @import "@azurekiln/webui/layered.css";
 @import "@azurekiln/webui/console.layered.css";
 @import "@azurekiln/webui/icons.layered.css";
+
+/* ---------------------------------------------------------------- Shell --- */
+
+/* Public shell reuses .ak-app/.ak-topbar/.ak-inset but lets the content
+ * inset span the full shell width (there is no persistent sidebar on public
+ * pages). The webui sidebar becomes a slide-over drawer below 1024px only. */
+.ak-app.is-public .ak-inset {
+  margin: 0 10px 10px;
+}
+
+.ak-app.is-public .ak-inset > .ak-page {
+  gap: 16px;
+}
+
+/* Mobile-only public drawer: hidden on wide screens, slide-over below 1024px. */
+.ak-public-drawer {
+  display: none;
+}
+
+.ak-public-scrim {
+  display: none;
+}
+
+.ak-topbar-menu-btn {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .ak-app.is-public .ak-inset {
+    margin: 0;
+  }
+
+  .ak-topbar-menu-btn {
+    display: inline-flex;
+  }
+
+  .ak-public-drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--ak-z-drawer);
+    display: flex;
+    flex-direction: column;
+    width: var(--ak-sidebar-drawer-w);
+    max-width: var(--ak-drawer-max-w);
+    padding: 12px 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    visibility: hidden;
+    border-right: 1px solid var(--ak-border);
+    background: var(--ak-bg);
+    box-shadow: var(--ak-shadow-pop);
+    transform: translateX(-100%);
+    transition:
+      transform var(--ak-motion-drawer) var(--ak-ease-out),
+      visibility 0s linear var(--ak-motion-drawer);
+  }
+
+  .ak-public-drawer.is-open {
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+      transform var(--ak-motion-drawer) var(--ak-ease-out),
+      visibility 0s linear 0s;
+  }
+
+  .ak-public-drawer .ak-sidebar-head {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+    margin-bottom: 10px;
+    padding: 0 4px 0 8px;
+    color: var(--ak-ink);
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .ak-public-drawer .ak-nav-item {
+    min-height: 42px;
+  }
+
+  .ak-public-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--ak-z-overlay);
+    display: block;
+    background: var(--ak-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ak-motion-drawer) ease;
+  }
+
+  .ak-public-scrim.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ak-hide-sm {
+    display: none !important;
+  }
+}
+
+/* Compact inline facts row (e.g. alias + created date in a page header). */
+.ak-inline-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--ak-muted);
+  font-size: var(--ak-fs-small);
+}
+
+.ak-inline-facts strong {
+  color: var(--ak-ink);
+  font-family: var(--ak-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A narrow, readable column for marketing-ish pages. */
+.ak-shell-narrow {
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.ak-shell-mid {
+  width: 100%;
+  max-width: 1060px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------- Header --- */
+
+.ak-topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ak-brand-text {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.ak-brand-text .ak-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Horizontal primary nav living in the public topbar. */
+.ak-topnav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ak-topnav::-webkit-scrollbar {
+  display: none;
+}
+
+.ak-topnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ak-radius-sm);
+  background: transparent;
+  color: var(--ak-ink-2);
+  font-size: var(--ak-fs-small);
+  font-weight: 550;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ak-motion-base) var(--ak-ease),
+    color var(--ak-motion-base) var(--ak-ease);
+}
+
+.ak-topnav-link:hover {
+  background: var(--ak-hover-shell);
+  color: var(--ak-ink);
+  text-decoration: none;
+}
+
+.ak-topnav-link.is-active {
+  background: var(--ak-primary-fixed);
+  color: var(--ak-primary-text);
+  font-weight: 600;
+}
+
+.ak-topbar-divider {
+  width: 1px;
+  height: 22px;
+  flex: 0 0 1px;
+  margin: 0 4px;
+  background: var(--ak-border);
+}
+
+@media (max-width: 1023.98px) {
+  .ak-topnav,
+  .ak-topbar-divider {
+    display: none;
+  }
+}
+
+/* Mobile navigation drawer reuses webui's slide-over sidebar. */
+.ak-public-drawer .ak-nav-item {
+  min-height: 42px;
+}
+
+.ak-drawer-block {
+  padding: 10px 10px 4px;
+}
+
+.ak-drawer-caption {
+  margin-bottom: 6px;
+  color: var(--ak-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ------------------------------------------------------------ Branding --- */
+
+.ak-brand-logo {
+  display: block;
+  max-width: 190px;
+  max-height: 34px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.ak-brand-mark.is-logo {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 30px;
+  max-width: 150px;
+  padding: 0 2px;
+  background: transparent;
+  border-radius: var(--ak-radius-xs);
+  overflow: hidden;
+}
+
+.ak-brand-mark.is-logo img {
+  width: auto;
+  height: 100%;
+  max-width: 146px;
+  object-fit: contain;
+}
+
+/* Light/dark logo pair: render each image only in its matching theme. */
+.ak-logo-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .ak-logo-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .ak-logo-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ak-logo-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .ak-logo-dark {
+    display: block;
+  }
+}
+
+/* ---------------------------------------------------------- Marketing ----- */
+
+.ak-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 2px;
+  min-width: 0;
+}
+
+.ak-eyebrow {
+  color: var(--ak-primary-text);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ak-hero-title {
+  color: var(--ak-ink);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.ak-hero-sub {
+  max-width: 62ch;
+  color: var(--ak-muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+@media (max-width: 767.98px) {
+  .ak-hero-title {
+    font-size: 22px;
+  }
+}
+
+/* Long-form prose blocks (about / terms / api docs). */
+.ak-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ak-ink-2);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+.ak-prose h2 {
+  margin-top: 8px;
+  color: var(--ak-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.ak-prose h2:first-child {
+  margin-top: 0;
+}
+
+.ak-prose p,
+.ak-prose li {
+  color: var(--ak-ink-2);
+}
+
+.ak-prose ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.ak-prose li + li {
+  margin-top: 4px;
+}
+
+.ak-prose code {
+  padding: 1px 5px;
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-xs);
+  background: var(--ak-surface-3);
+  color: var(--ak-ink);
+}
+
+/* --------------------------------------------------------------- Forms ---- */
+
+.ak-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ak-form-actions.is-end {
+  justify-content: flex-end;
+}
+
+.ak-prefix-field {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.ak-prefix-field > .ak-prefix {
+  display: inline-flex;
+  align-items: center;
+  max-width: 55%;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--ak-border-strong);
+  border-right: 0;
+  border-radius: var(--ak-radius-sm) 0 0 var(--ak-radius-sm);
+  background: var(--ak-surface-2);
+  color: var(--ak-muted);
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ak-prefix-field > .ak-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 0 var(--ak-radius-sm) var(--ak-radius-sm) 0;
+}
+
+.ak-inline-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 1023.98px) {
+  .ak-inline-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ak-inline-grid > .is-full-row {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ak-inline-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --------------------------------------------------------- Ads & stats ---- */
+
+.ak-ad-slot {
+  min-width: 0;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px dashed var(--ak-border-strong);
+  border-radius: var(--ak-radius-md);
+  background: var(--ak-surface-2);
+  color: var(--ak-ink-2);
+  font-size: var(--ak-fs-small);
+  text-align: center;
+}
+
+.ak-ad-slot img,
+.ak-ad-slot iframe,
+.ak-ad-slot video {
+  max-width: 100%;
+  height: auto;
+}
+
+.ak-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .ak-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ak-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-md);
+  background: var(--ak-surface);
+}
+
+.ak-metric-label {
+  color: var(--ak-muted);
+  font-size: var(--ak-fs-xs);
+  font-weight: 550;
+}
+
+.ak-metric-value {
+  color: var(--ak-ink);
+  font-family: var(--ak-font-mono);
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ak-site-logo {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.ak-site-logo img {
+  max-width: 180px;
+  max-height: 64px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+/* ------------------------------------------------------------ QR cards ---- */
+
+.ak-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-md);
+  background: var(--ak-surface-2);
+}
+
+.ak-qr-card img {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-sm);
+  background: #ffffff;
+}
+
+/* ------------------------------------------------------ Secret reveal ----- */
+
+.ak-secret-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ak-warning-line);
+  border-radius: var(--ak-radius-sm);
+  background: var(--ak-warning-soft);
+}
+
+.ak-secret-box code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ak-ink);
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-fs-small);
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------ Definition lists -- */
+
+.ak-detail-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.ak-detail-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ak-border);
+}
+
+.ak-detail-list > div:last-child {
+  border-bottom: 0;
+}
+
+.ak-detail-list dt {
+  color: var(--ak-muted);
+  font-size: var(--ak-fs-small);
+  white-space: nowrap;
+}
+
+.ak-detail-list dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ak-ink);
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-fs-small);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ Misc bits --- */
+
+.ak-url-cell {
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+  color: var(--ak-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ak-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ak-meter-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ak-border);
+  color: var(--ak-ink-2);
+  font-size: var(--ak-fs-small);
+}
+
+.ak-meter-row:last-child {
+  border-bottom: 0;
+}
+
+.ak-meter-row strong {
+  color: var(--ak-ink);
+  font-family: var(--ak-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ak-center-text {
+  text-align: center;
+}
+
+.ak-mx-auto {
+  margin-inline: auto;
+}
+
+/* Page-level sticky save bar on small screens (form rows). */
+@media (max-width: 767.98px) {
+  .ak-metric-value {
+    font-size: 20px;
+  }
+
+  .ak-table .ak-url-cell {
+    max-width: 200px;
+  }
+}
